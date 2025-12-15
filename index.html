@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Speech-to-Speech Transformer | Mistral Demo</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    :root {
+      --bg-primary: #050508;
+      --bg-secondary: #0d0d12;
+      --bg-tertiary: #151520;
+      --accent-blue: #3b82f6;
+      --accent-violet: #8b5cf6;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+      --text-primary: #f8fafc;
+      --text-secondary: #64748b;
+      --border: #1e293b;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg-primary);
+      font-family: "Instrument Sans", sans-serif;
+      color: var(--text-primary);
+      overflow-x: hidden;
+    }
+
+    /* Animated gradient background */
+    .bg-gradient {
+      position: fixed;
+      inset: 0;
+      background: 
+        radial-gradient(ellipse 80% 50% at 20% 40%, rgba(59,130,246,0.15), transparent),
+        radial-gradient(ellipse 60% 40% at 80% 60%, rgba(139,92,246,0.1), transparent);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Header */
+    .header {
+      padding: 20px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      z-index: 10;
+      background: rgba(5,5,8,0.8);
+      backdrop-filter: blur(20px);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-violet));
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .logo-icon svg {
+      width: 24px;
+      height: 24px;
+      fill: white;
+    }
+
+    .logo-text {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+    }
+
+    .logo-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    .header-stats {
+      display: flex;
+      gap: 32px;
+    }
+
+    .header-stat {
+      text-align: right;
+    }
+
+    .header-stat-value {
+      font-size: 20px;
+      font-weight: 700;
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    .header-stat-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* Main */
+    .main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 60px 40px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      margin-bottom: 60px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: linear-gradient(135deg, rgba(59,130,246,0.2), rgba(139,92,246,0.2));
+      border: 1px solid rgba(139,92,246,0.3);
+      border-radius: 100px;
+      font-size: 12px;
+      color: var(--accent-violet);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 24px;
+    }
+
+    .hero-title {
+      font-size: 52px;
+      font-weight: 700;
+      letter-spacing: -2px;
+      margin-bottom: 20px;
+      line-height: 1.1;
+    }
+
+    .hero-title span {
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-violet));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-subtitle {
+      font-size: 18px;
+      color: var(--text-secondary);
+      max-width: 650px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* Main Interface */
+    .interface-container {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      overflow: hidden;
+    }
+
+    .interface-header {
+      padding: 20px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .interface-title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+    }
+
+    .latency-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: rgba(16,185,129,0.15);
+      border: 1px solid rgba(16,185,129,0.3);
+      border-radius: 100px;
+      font-size: 12px;
+      color: var(--accent-emerald);
+      font-weight: 600;
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    .latency-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--accent-emerald);
+      border-radius: 50%;
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* Waveform Section */
+    .waveform-section {
+      padding: 32px;
+      display: grid;
+      grid-template-columns: 1fr 80px 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .waveform-panel {
+      background: var(--bg-tertiary);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .waveform-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .waveform-label span {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+    }
+
+    .lang-badge {
+      padding: 4px 10px;
+      background: var(--bg-secondary);
+      border-radius: 6px;
+      font-size: 11px;
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    .waveform-canvas {
+      width: 100%;
+      height: 100px;
+      background: var(--bg-primary);
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .waveform-canvas canvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    .flow-arrow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .arrow-icon {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-violet));
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      animation: pulse-arrow 2s infinite;
+    }
+
+    @keyframes pulse-arrow {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(59,130,246,0.4); }
+      50% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(59,130,246,0); }
+    }
+
+    .arrow-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* Pipeline Section */
+    .pipeline-section {
+      padding: 0 32px 32px;
+    }
+
+    .pipeline-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    .pipeline-flow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 20px;
+      background: var(--bg-tertiary);
+      border-radius: 16px;
+      overflow-x: auto;
+    }
+
+    .pipeline-node {
+      flex-shrink: 0;
+      padding: 16px 20px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      text-align: center;
+      min-width: 120px;
+      transition: all 0.3s;
+    }
+
+    .pipeline-node.active {
+      border-color: var(--accent-blue);
+      background: rgba(59,130,246,0.1);
+      box-shadow: 0 0 20px rgba(59,130,246,0.2);
+    }
+
+    .pipeline-node.complete {
+      border-color: var(--accent-emerald);
+      background: rgba(16,185,129,0.1);
+    }
+
+    .pipeline-node-icon {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .pipeline-node-label {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .pipeline-node-time {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    .pipeline-arrow {
+      color: var(--border);
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    /* Tokenization Viz */
+    .token-section {
+      padding: 0 32px 32px;
+    }
+
+    .token-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .token-panel {
+      background: var(--bg-tertiary);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .token-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .token-panel-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+    }
+
+    .token-count {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      color: var(--accent-blue);
+    }
+
+    .token-display {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 60px;
+    }
+
+    .token {
+      padding: 6px 10px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      opacity: 0;
+      transform: translateY(10px);
+      animation: tokenAppear 0.3s forwards;
+    }
+
+    @keyframes tokenAppear {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .token.input { border-color: var(--accent-blue); color: var(--accent-blue); }
+    .token.output { border-color: var(--accent-violet); color: var(--accent-violet); }
+
+    /* Controls */
+    .controls-section {
+      padding: 24px 32px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .control-group {
+      display: flex;
+      gap: 12px;
+    }
+
+    .control-btn {
+      padding: 14px 28px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .control-btn:hover {
+      border-color: var(--accent-blue);
+      background: rgba(59,130,246,0.1);
+    }
+
+    .control-btn.primary {
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-violet));
+      border: none;
+      color: white;
+    }
+
+    .control-btn.primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(59,130,246,0.3);
+    }
+
+    .control-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Metrics Bar */
+    .metrics-bar {
+      padding: 20px 32px;
+      background: var(--bg-tertiary);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 24px;
+    }
+
+    .metric-item {
+      text-align: center;
+    }
+
+    .metric-value {
+      font-size: 24px;
+      font-weight: 700;
+      font-family: "JetBrains Mono", monospace;
+      margin-bottom: 4px;
+    }
+
+    .metric-value.blue { color: var(--accent-blue); }
+    .metric-value.violet { color: var(--accent-violet); }
+    .metric-value.emerald { color: var(--accent-emerald); }
+    .metric-value.rose { color: var(--accent-rose); }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* Sample Selector */
+    .sample-section {
+      margin-top: 40px;
+    }
+
+    .sample-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    .sample-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .sample-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .sample-card:hover, .sample-card.selected {
+      border-color: var(--accent-blue);
+      background: rgba(59,130,246,0.05);
+    }
+
+    .sample-card.selected {
+      box-shadow: 0 0 0 2px var(--accent-blue);
+    }
+
+    .sample-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .sample-lang {
+      padding: 4px 10px;
+      background: var(--bg-tertiary);
+      border-radius: 6px;
+      font-size: 11px;
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    .sample-duration {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .sample-text {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      padding: 40px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      border-top: 1px solid var(--border);
+      margin-top: 60px;
+    }
+
+    .footer-highlight {
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-violet));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-weight: 600;
+    }
+
+    @media (max-width: 1024px) {
+      .waveform-section { grid-template-columns: 1fr; }
+      .flow-arrow { transform: rotate(90deg); }
+      .token-grid { grid-template-columns: 1fr; }
+      .metrics-bar { grid-template-columns: repeat(3, 1fr); }
+      .sample-grid { grid-template-columns: 1fr; }
+      .hero-title { font-size: 36px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-gradient"></div>
+
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+      </div>
+      <div>
+        <div class="logo-text">S2S Transformer</div>
+        <div class="logo-sub">Direct Speech Translation</div>
+      </div>
+    </div>
+    <div class="header-stats">
+      <div class="header-stat">
+        <div class="header-stat-value" id="rtfStat">--</div>
+        <div class="header-stat-label">Real-Time Factor</div>
+      </div>
+      <div class="header-stat">
+        <div class="header-stat-value" id="latencyStat">--</div>
+        <div class="header-stat-label">E2E Latency</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="hero">
+      <div class="hero-badge">🎯 Streaming Inference Demo</div>
+      <h1 class="hero-title">Speech-to-Speech <span>Without Cascades</span></h1>
+      <p class="hero-subtitle">Direct speech translation using discrete audio tokens. No ASR→MT→TTS pipeline. Sub-500ms latency with streaming inference.</p>
+    </div>
+
+    <div class="interface-container">
+      <div class="interface-header">
+        <span class="interface-title">Translation Interface</span>
+        <div class="latency-badge">
+          <span class="latency-dot"></span>
+          <span id="currentLatency">Ready</span>
+        </div>
+      </div>
+
+      <!-- Waveforms -->
+      <div class="waveform-section">
+        <div class="waveform-panel">
+          <div class="waveform-label">
+            <span>Input Audio</span>
+            <span class="lang-badge" id="inputLang">EN</span>
+          </div>
+          <div class="waveform-canvas">
+            <canvas id="inputWaveform"></canvas>
+          </div>
+        </div>
+
+        <div class="flow-arrow">
+          <div class="arrow-icon">→</div>
+          <span class="arrow-label">Direct</span>
+        </div>
+
+        <div class="waveform-panel">
+          <div class="waveform-label">
+            <span>Output Audio</span>
+            <span class="lang-badge" id="outputLang">FR</span>
+          </div>
+          <div class="waveform-canvas">
+            <canvas id="outputWaveform"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pipeline -->
+      <div class="pipeline-section">
+        <div class="pipeline-label">Processing Pipeline (No Cascade)</div>
+        <div class="pipeline-flow">
+          <div class="pipeline-node" id="node-encoder">
+            <div class="pipeline-node-icon">🎤</div>
+            <div class="pipeline-node-label">Speech Encoder</div>
+            <div class="pipeline-node-time" id="time-encoder">--</div>
+          </div>
+          <span class="pipeline-arrow">→</span>
+          <div class="pipeline-node" id="node-tokenizer">
+            <div class="pipeline-node-icon">🔢</div>
+            <div class="pipeline-node-label">Audio Tokenizer</div>
+            <div class="pipeline-node-time" id="time-tokenizer">--</div>
+          </div>
+          <span class="pipeline-arrow">→</span>
+          <div class="pipeline-node" id="node-transformer">
+            <div class="pipeline-node-icon">🧠</div>
+            <div class="pipeline-node-label">S2S Transformer</div>
+            <div class="pipeline-node-time" id="time-transformer">--</div>
+          </div>
+          <span class="pipeline-arrow">→</span>
+          <div class="pipeline-node" id="node-decoder">
+            <div class="pipeline-node-icon">🔊</div>
+            <div class="pipeline-node-label">Audio Decoder</div>
+            <div class="pipeline-node-time" id="time-decoder">--</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tokens -->
+      <div class="token-section">
+        <div class="token-grid">
+          <div class="token-panel">
+            <div class="token-panel-header">
+              <span class="token-panel-title">Input Tokens (EnCodec)</span>
+              <span class="token-count" id="inputTokenCount">0 tokens</span>
+            </div>
+            <div class="token-display" id="inputTokens"></div>
+          </div>
+          <div class="token-panel">
+            <div class="token-panel-header">
+              <span class="token-panel-title">Output Tokens (Generated)</span>
+              <span class="token-count" id="outputTokenCount">0 tokens</span>
+            </div>
+            <div class="token-display" id="outputTokens"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls-section">
+        <div class="control-group">
+          <button class="control-btn" id="recordBtn" onclick="toggleRecording()">
+            <span>🎙️</span> Record
+          </button>
+          <button class="control-btn" id="playInputBtn" onclick="playInput()" disabled>
+            <span>▶️</span> Play Input
+          </button>
+        </div>
+        <div class="control-group">
+          <button class="control-btn primary" id="translateBtn" onclick="startTranslation()" disabled>
+            <span>⚡</span> Translate
+          </button>
+          <button class="control-btn" id="playOutputBtn" onclick="playOutput()" disabled>
+            <span>🔊</span> Play Output
+          </button>
+        </div>
+      </div>
+
+      <!-- Metrics -->
+      <div class="metrics-bar">
+        <div class="metric-item">
+          <div class="metric-value blue" id="encodeTime">--</div>
+          <div class="metric-label">Encode</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-value violet" id="inferTime">--</div>
+          <div class="metric-label">Inference</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-value emerald" id="decodeTime">--</div>
+          <div class="metric-label">Decode</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-value rose" id="totalTime">--</div>
+          <div class="metric-label">Total</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-value" id="bleuScore">--</div>
+          <div class="metric-label">BLEU (est)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sample Selector -->
+    <div class="sample-section">
+      <div class="sample-label">Sample Audio Clips</div>
+      <div class="sample-grid">
+        <div class="sample-card selected" onclick="selectSample(0, this)">
+          <div class="sample-header">
+            <span class="sample-lang">EN → FR</span>
+            <span class="sample-duration">3.2s</span>
+          </div>
+          <div class="sample-text">"The weather today is absolutely beautiful, perfect for a walk in the park."</div>
+        </div>
+        <div class="sample-card" onclick="selectSample(1, this)">
+          <div class="sample-header">
+            <span class="sample-lang">EN → DE</span>
+            <span class="sample-duration">2.8s</span>
+          </div>
+          <div class="sample-text">"I would like to order two cups of coffee and a croissant, please."</div>
+        </div>
+        <div class="sample-card" onclick="selectSample(2, this)">
+          <div class="sample-header">
+            <span class="sample-lang">EN → ES</span>
+            <span class="sample-duration">4.1s</span>
+          </div>
+          <div class="sample-text">"The conference will begin at nine o'clock tomorrow morning in the main hall."</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Built by <span class="footer-highlight">Sameer M</span> · Direct Speech-to-Speech Translation for Mistral AI</p>
+  </footer>
+
+  <script>
+    // Canvas setup
+    const inputCanvas = document.getElementById('inputWaveform');
+    const outputCanvas = document.getElementById('outputWaveform');
+    const inputCtx = inputCanvas.getContext('2d');
+    const outputCtx = outputCanvas.getContext('2d');
+
+    function resizeCanvas() {
+      [inputCanvas, outputCanvas].forEach(canvas => {
+        canvas.width = canvas.offsetWidth * 2;
+        canvas.height = canvas.offsetHeight * 2;
+      });
+      drawIdleWaveform(inputCtx, inputCanvas);
+      drawIdleWaveform(outputCtx, outputCanvas);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function drawIdleWaveform(ctx, canvas) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, canvas.height / 2);
+      ctx.lineTo(canvas.width, canvas.height / 2);
+      ctx.stroke();
+    }
+
+    // Sample data
+    const samples = [
+      { input: 'EN', output: 'FR', duration: 3.2, tokens: 128 },
+      { input: 'EN', output: 'DE', duration: 2.8, tokens: 112 },
+      { input: 'EN', output: 'ES', duration: 4.1, tokens: 164 }
+    ];
+
+    let currentSample = 0;
+    let isRecording = false;
+    let hasInput = false;
+    let hasOutput = false;
+
+    function selectSample(index, el) {
+      currentSample = index;
+      document.querySelectorAll('.sample-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      
+      document.getElementById('inputLang').textContent = samples[index].input;
+      document.getElementById('outputLang').textContent = samples[index].output;
+      
+      // Simulate loading sample
+      hasInput = true;
+      document.getElementById('playInputBtn').disabled = false;
+      document.getElementById('translateBtn').disabled = false;
+      
+      // Draw sample waveform
+      drawSampleWaveform(inputCtx, inputCanvas, '#3b82f6');
+    }
+
+    function drawSampleWaveform(ctx, canvas, color) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      
+      const centerY = canvas.height / 2;
+      const amplitude = canvas.height * 0.35;
+      
+      for (let x = 0; x < canvas.width; x++) {
+        const y = centerY + Math.sin(x * 0.02) * amplitude * Math.sin(x * 0.005) * (0.5 + Math.random() * 0.5);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Fill
+      ctx.globalAlpha = 0.1;
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    function toggleRecording() {
+      const btn = document.getElementById('recordBtn');
+      if (!isRecording) {
+        isRecording = true;
+        btn.innerHTML = '<span>⏹️</span> Stop';
+        btn.style.borderColor = '#f43f5e';
+        animateRecording();
+      } else {
+        isRecording = false;
+        btn.innerHTML = '<span>🎙️</span> Record';
+        btn.style.borderColor = '';
+        hasInput = true;
+        document.getElementById('playInputBtn').disabled = false;
+        document.getElementById('translateBtn').disabled = false;
+        drawSampleWaveform(inputCtx, inputCanvas, '#3b82f6');
+      }
+    }
+
+    function animateRecording() {
+      if (!isRecording) return;
+      
+      inputCtx.clearRect(0, 0, inputCanvas.width, inputCanvas.height);
+      inputCtx.strokeStyle = '#f43f5e';
+      inputCtx.lineWidth = 2;
+      inputCtx.beginPath();
+      
+      const centerY = inputCanvas.height / 2;
+      const time = Date.now() * 0.003;
+      
+      for (let x = 0; x < inputCanvas.width; x++) {
+        const y = centerY + Math.sin(x * 0.03 + time) * 40 * Math.random();
+        if (x === 0) inputCtx.moveTo(x, y);
+        else inputCtx.lineTo(x, y);
+      }
+      inputCtx.stroke();
+      
+      requestAnimationFrame(animateRecording);
+    }
+
+    function playInput() {
+      // Simulate playing
+    }
+
+    function playOutput() {
+      // Simulate playing
+    }
+
+    async function startTranslation() {
+      const btn = document.getElementById('translateBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span>⟳</span> Processing...';
+
+      document.getElementById('currentLatency').textContent = 'Processing...';
+
+      // Reset
+      document.querySelectorAll('.pipeline-node').forEach(n => {
+        n.classList.remove('active', 'complete');
+      });
+      document.getElementById('inputTokens').innerHTML = '';
+      document.getElementById('outputTokens').innerHTML = '';
+
+      const sample = samples[currentSample];
+      const baseTokens = sample.tokens;
+
+      // Stage 1: Encoder
+      await runStage('encoder', 45 + Math.random() * 20);
+      
+      // Stage 2: Tokenizer
+      await runStage('tokenizer', 35 + Math.random() * 15);
+      await showTokens('inputTokens', baseTokens, 'input');
+      document.getElementById('inputTokenCount').textContent = `${baseTokens} tokens`;
+
+      // Stage 3: Transformer
+      await runStage('transformer', 180 + Math.random() * 60);
+      
+      // Stage 4: Decoder
+      await runStage('decoder', 55 + Math.random() * 25);
+      const outputTokens = Math.floor(baseTokens * (0.9 + Math.random() * 0.2));
+      await showTokens('outputTokens', outputTokens, 'output');
+      document.getElementById('outputTokenCount').textContent = `${outputTokens} tokens`;
+
+      // Draw output waveform
+      drawSampleWaveform(outputCtx, outputCanvas, '#8b5cf6');
+
+      // Update metrics
+      const encodeT = parseFloat(document.getElementById('time-encoder').textContent);
+      const tokenT = parseFloat(document.getElementById('time-tokenizer').textContent);
+      const inferT = parseFloat(document.getElementById('time-transformer').textContent);
+      const decodeT = parseFloat(document.getElementById('time-decoder').textContent);
+      const total = encodeT + tokenT + inferT + decodeT;
+
+      document.getElementById('encodeTime').textContent = (encodeT + tokenT).toFixed(0) + 'ms';
+      document.getElementById('inferTime').textContent = inferT.toFixed(0) + 'ms';
+      document.getElementById('decodeTime').textContent = decodeT.toFixed(0) + 'ms';
+      document.getElementById('totalTime').textContent = total.toFixed(0) + 'ms';
+      document.getElementById('bleuScore').textContent = (28 + Math.random() * 8).toFixed(1);
+
+      document.getElementById('rtfStat').textContent = (total / (sample.duration * 1000)).toFixed(2) + 'x';
+      document.getElementById('latencyStat').textContent = total.toFixed(0) + 'ms';
+      document.getElementById('currentLatency').textContent = total.toFixed(0) + 'ms latency';
+
+      hasOutput = true;
+      document.getElementById('playOutputBtn').disabled = false;
+      
+      btn.disabled = false;
+      btn.innerHTML = '<span>⚡</span> Translate';
+    }
+
+    async function runStage(stage, duration) {
+      const node = document.getElementById(`node-${stage}`);
+      const timeEl = document.getElementById(`time-${stage}`);
+      
+      node.classList.add('active');
+      
+      await new Promise(resolve => setTimeout(resolve, duration));
+      
+      node.classList.remove('active');
+      node.classList.add('complete');
+      timeEl.textContent = duration.toFixed(0) + 'ms';
+    }
+
+    async function showTokens(containerId, count, type) {
+      const container = document.getElementById(containerId);
+      const displayCount = Math.min(count, 24);
+      
+      for (let i = 0; i < displayCount; i++) {
+        const token = document.createElement('div');
+        token.className = `token ${type}`;
+        token.textContent = Math.floor(Math.random() * 8192);
+        token.style.animationDelay = `${i * 30}ms`;
+        container.appendChild(token);
+        await new Promise(r => setTimeout(r, 20));
+      }
+      
+      if (count > displayCount) {
+        const more = document.createElement('div');
+        more.className = `token ${type}`;
+        more.textContent = `+${count - displayCount}`;
+        more.style.animationDelay = `${displayCount * 30}ms`;
+        container.appendChild(more);
+      }
+    }
+
+    // Initialize with first sample selected
+    selectSample(0, document.querySelector('.sample-card'));
+  </script>
+</body>
+</html>
